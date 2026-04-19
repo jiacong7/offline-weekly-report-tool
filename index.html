@@ -1,0 +1,978 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>运营周报离线工具（表格版）</title>
+  <style>
+    :root {
+      --bg: #f2f5f9;
+      --card: #ffffff;
+      --line: #dfe5ee;
+      --text: #1f2937;
+      --sub: #6b7280;
+      --brand: #1453b8;
+      --good: #0f9d58;
+      --bad: #d93025;
+      --warn: #9a6700;
+      --shadow: 0 6px 16px rgba(16, 24, 40, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 88% 0, #e7eefc 0, var(--bg) 36%);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+    }
+
+    .wrap { max-width: 1320px; margin: 0 auto; padding: 20px; }
+
+    .head {
+      background: linear-gradient(120deg, #0f2f66, #1d4f9f);
+      color: #fff;
+      padding: 18px 22px;
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .head h1 { margin: 0; font-size: 24px; }
+    .head p { margin: 8px 0 0; color: #d7e2ff; font-size: 13px; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 14px;
+    }
+
+    .col { display: grid; gap: 14px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      padding: 14px;
+    }
+
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      border-left: 3px solid var(--brand);
+      padding-left: 8px;
+    }
+
+    .field { margin-bottom: 10px; }
+    .field label { display:block; font-size:12px; color: var(--sub); margin-bottom: 6px; }
+
+    input[type=file], input[type=text], select, textarea {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    textarea { min-height: 190px; resize: vertical; line-height: 1.55; }
+
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .mini-btn-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+
+    button {
+      border: 0;
+      border-radius: 8px;
+      background: #e6ecf7;
+      color: #0f172a;
+      font-size: 13px;
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+
+    button:hover { opacity: 0.9; }
+    .primary { background: var(--brand); color: #fff; }
+    .success { background: #dcfce7; color: #14532d; }
+    .tiny { padding: 5px 9px; font-size: 12px; }
+
+    .check-list {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      max-height: 200px;
+      overflow: auto;
+      padding: 8px;
+      background: #fff;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      padding: 4px 2px;
+      color: #1f2937;
+    }
+
+    .check-item input[type="checkbox"] {
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      accent-color: #1453b8;
+    }
+
+    .chart-toggle {
+      margin-bottom: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #f8fbff;
+      padding: 8px;
+    }
+
+    .chart-toggle-title {
+      font-size: 12px;
+      color: #4b5563;
+      margin-bottom: 6px;
+    }
+
+    .hint {
+      margin-top: 8px;
+      border: 1px dashed #c6d2ea;
+      border-radius: 8px;
+      background: #f8fbff;
+      color: #4b5563;
+      font-size: 12px;
+      line-height: 1.5;
+      padding: 10px;
+    }
+
+    .status { margin-top: 8px; min-height: 18px; font-size: 12px; color: #334155; }
+
+    .metrics {
+      display:grid;
+      grid-template-columns: repeat(4, minmax(150px,1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      background: #fbfdff;
+    }
+
+    .metric .k { font-size: 12px; color: var(--sub); margin-bottom: 4px; }
+    .metric .v { font-size: 20px; font-weight: 700; }
+    .pos { color: var(--good); }
+    .neg { color: var(--bad); }
+    .neu { color: var(--warn); }
+
+    .table-wrap {
+      margin-top: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: auto;
+      max-height: 290px;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border-bottom: 1px solid #eef2f7; padding: 8px; text-align: left; white-space: nowrap; }
+    th { position: sticky; top: 0; background: #f8fafc; }
+
+    .charts {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(280px, 1fr));
+      gap: 10px;
+    }
+
+    .chart-card {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px;
+    }
+
+    .chart-head {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      margin-bottom: 6px;
+      font-size: 13px;
+      color: #374151;
+      font-weight: 600;
+    }
+
+    .chart { height: 300px; width: 100%; }
+
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      .metrics { grid-template-columns: repeat(2, minmax(130px,1fr)); }
+      .charts { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <h1>运营周报离线工具（明细表版）</h1>
+      <p>适配“统计周期 + 生命周期/会员类型 + 多指标”结构，支持本地上传、环比同比、图表与自动文案。</p>
+    </div>
+
+    <div class="layout">
+      <div class="col">
+        <div class="card">
+          <h2>上传区</h2>
+          <div class="field">
+            <label>本地文件（.xlsx / .xls / .csv）</label>
+            <input id="fileInput" type="file" accept=".xlsx,.xls,.csv" />
+          </div>
+
+          <div class="field">
+            <label>周期字段（统计周期）</label>
+            <select id="periodColumn"></select>
+          </div>
+
+          <div class="field">
+            <label>分群字段（生命周期/会员类型）</label>
+            <select id="dimensionColumn"></select>
+          </div>
+
+          <div class="field">
+            <label>统计视角</label>
+            <select id="analysisMode">
+              <option value="period_all">各统计周期（不区分生命周期）</option>
+              <option value="period_one_split_dim">某统计周期内各生命周期</option>
+              <option value="dim_all">各生命周期（不区分统计周期）</option>
+              <option value="dim_one_split_period">某生命周期的各统计周期</option>
+            </select>
+          </div>
+
+          <div class="field" id="scopeField" style="display:none;">
+            <label id="scopeLabel">条件值</label>
+            <select id="scopeValue"></select>
+          </div>
+
+          <div class="field">
+            <label>分析指标（勾选）</label>
+            <div id="metricCheckboxList" class="check-list"></div>
+            <div class="mini-btn-row">
+              <button class="tiny" id="selectAllMetricsBtn" type="button">全选指标</button>
+              <button class="tiny" id="clearMetricsBtn" type="button">清空指标</button>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="primary" id="calcBtn">计算并生成周报</button>
+            <button id="resetBtn">重置</button>
+          </div>
+
+          <div class="status" id="statusText"></div>
+
+          <div class="hint">
+            预期格式示例：统计周期（日均）/ 生命周期 / DAU / 播放UV / 收银台UV / 收银台进入率 / 订购数 / 年卡订购数 / 年卡占比 / 兑换收入。<br/>
+            自动忽略“环比/同比/总计说明行”等非正常明细分类。分析指标支持勾选多选。
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="card">
+          <h2>数据计算区</h2>
+          <div class="metrics" id="metricPanel">
+            <div class="metric"><div class="k">本周</div><div class="v">-</div></div>
+            <div class="metric"><div class="k">上周</div><div class="v">-</div></div>
+            <div class="metric"><div class="k">环比</div><div class="v">-</div></div>
+            <div class="metric"><div class="k">同比</div><div class="v">-</div></div>
+          </div>
+
+          <div class="table-wrap">
+            <table id="previewTable"></table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>图表 & 周报区</h2>
+          <div class="chart-toggle">
+            <div class="chart-toggle-title">图表显示指标（勾选控制显示/隐藏）</div>
+            <div id="chartMetricToggles" class="check-list"></div>
+          </div>
+          <div class="charts">
+            <div class="chart-card">
+              <div class="chart-head"><span>周度趋势</span><button data-chart="trend">下载图表</button></div>
+              <div class="chart" id="trendChart"></div>
+            </div>
+            <div class="chart-card" style="grid-column: 1 / -1;">
+              <div class="chart-head"><span>主指标结构占比</span><button data-chart="pie">下载图表</button></div>
+              <div class="chart" id="pieChart"></div>
+            </div>
+          </div>
+
+          <div style="margin-top: 12px;">
+            <label style="font-size:12px;color:var(--sub);display:block;margin-bottom:6px;">自动周报文案</label>
+            <textarea id="reportText" placeholder="请上传并计算后生成周报文案"></textarea>
+            <div class="btn-row" style="margin-top: 8px;">
+              <button class="success" id="copyBtn">复制文案</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+  <script>
+    const state = {
+      rows: [],
+      headers: [],
+      charts: {},
+      lastResult: null,
+      currentResults: []
+    };
+
+    const els = {
+      fileInput: document.getElementById('fileInput'),
+      periodColumn: document.getElementById('periodColumn'),
+      dimensionColumn: document.getElementById('dimensionColumn'),
+      analysisMode: document.getElementById('analysisMode'),
+      scopeField: document.getElementById('scopeField'),
+      scopeLabel: document.getElementById('scopeLabel'),
+      scopeValue: document.getElementById('scopeValue'),
+      metricCheckboxList: document.getElementById('metricCheckboxList'),
+      selectAllMetricsBtn: document.getElementById('selectAllMetricsBtn'),
+      clearMetricsBtn: document.getElementById('clearMetricsBtn'),
+      chartMetricToggles: document.getElementById('chartMetricToggles'),
+      calcBtn: document.getElementById('calcBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      copyBtn: document.getElementById('copyBtn'),
+      statusText: document.getElementById('statusText'),
+      metricPanel: document.getElementById('metricPanel'),
+      previewTable: document.getElementById('previewTable'),
+      reportText: document.getElementById('reportText')
+    };
+
+    function setStatus(msg, color = '#334155') {
+      els.statusText.textContent = msg;
+      els.statusText.style.color = color;
+    }
+
+    function fillSelect(select, list, allowEmpty = false) {
+      select.innerHTML = '';
+      if (allowEmpty) {
+        const op = document.createElement('option');
+        op.value = '';
+        op.textContent = '（不使用）';
+        select.appendChild(op);
+      }
+      list.forEach((x) => {
+        const op = document.createElement('option');
+        op.value = x;
+        op.textContent = x;
+        select.appendChild(op);
+      });
+    }
+
+    function parseMetric(v) {
+      if (v === null || v === undefined) return null;
+      if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+      const s = String(v).trim();
+      if (!s || s === '/' || s === '-') return null;
+      const isPct = s.includes('%') || s.toLowerCase().includes('pp');
+      const cleaned = s.replace(/,/g, '').replace(/%/g, '').replace(/pp/ig, '');
+      const n = Number(cleaned);
+      if (!Number.isFinite(n)) return null;
+      return isPct ? n : n;
+    }
+
+    function formatVal(v, isRate = false) {
+      if (v === null || v === undefined || !Number.isFinite(v)) return '-';
+      if (isRate) return `${v.toFixed(2)}%`;
+      if (Math.abs(v) >= 100000000) return `${(v / 100000000).toFixed(2)}亿`;
+      if (Math.abs(v) >= 10000) return `${(v / 10000).toFixed(2)}万`;
+      return Number(v).toLocaleString('zh-CN', { maximumFractionDigits: 2 });
+    }
+
+    function rate(curr, prev) {
+      if (!Number.isFinite(curr) || !Number.isFinite(prev) || prev === 0) return null;
+      return ((curr - prev) / prev) * 100;
+    }
+
+    function isIgnoredDimension(dim) {
+      if (!dim) return false;
+      return /(环比|同比|说明|备注)/.test(String(dim));
+    }
+
+    function getPeriodCandidates(headers) {
+      return headers.filter(h => /(统计周期|周期|日期|时间|week|周)/i.test(h));
+    }
+
+    function getDimensionCandidates(headers) {
+      return headers.filter(h => /(生命周期|会员类型)/i.test(h));
+    }
+
+    function renderMetricCheckboxes(metricCols) {
+      const prefer = ['收银台UV', 'DAU', '订购数', '兑换收入', '播放UV'];
+      els.metricCheckboxList.innerHTML = '';
+      let selectedCount = 0;
+      metricCols.forEach((metric) => {
+        const row = document.createElement('label');
+        row.className = 'check-item';
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.value = metric;
+        const hit = prefer.some(k => metric.includes(k));
+        input.checked = hit && selectedCount < 3;
+        if (input.checked) selectedCount++;
+        const span = document.createElement('span');
+        span.textContent = metric;
+        row.appendChild(input);
+        row.appendChild(span);
+        els.metricCheckboxList.appendChild(row);
+      });
+      if (!selectedCount && els.metricCheckboxList.querySelector('input[type=\"checkbox\"]')) {
+        els.metricCheckboxList.querySelector('input[type=\"checkbox\"]').checked = true;
+      }
+    }
+
+    function refreshMetricOptions() {
+      const exclude = new Set([els.periodColumn.value, els.dimensionColumn.value]);
+      const metricCols = state.headers.filter(h => !exclude.has(h));
+      renderMetricCheckboxes(metricCols);
+    }
+
+    function getSelectedMetricColumns() {
+      return Array.from(els.metricCheckboxList.querySelectorAll('input[type=\"checkbox\"]:checked')).map(x => x.value);
+    }
+
+    function setAllMetricCheckboxes(checked) {
+      els.metricCheckboxList.querySelectorAll('input[type=\"checkbox\"]').forEach((x) => { x.checked = checked; });
+    }
+
+    function renderChartMetricToggles(results) {
+      els.chartMetricToggles.innerHTML = '';
+      results.forEach((r, idx) => {
+        const row = document.createElement('label');
+        row.className = 'check-item';
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.value = r.metricCol;
+        input.checked = idx < 5;
+        const span = document.createElement('span');
+        span.textContent = r.metricCol;
+        row.appendChild(input);
+        row.appendChild(span);
+        els.chartMetricToggles.appendChild(row);
+      });
+      if (!els.chartMetricToggles.querySelector('input[type=\"checkbox\"]:checked')) {
+        const first = els.chartMetricToggles.querySelector('input[type=\"checkbox\"]');
+        if (first) first.checked = true;
+      }
+    }
+
+    function getVisibleChartMetrics() {
+      return new Set(Array.from(els.chartMetricToggles.querySelectorAll('input[type=\"checkbox\"]:checked')).map(x => x.value));
+    }
+
+    function uniqueInOrder(arr) {
+      const set = new Set();
+      const out = [];
+      arr.forEach((x) => {
+        const k = String(x || '').trim();
+        if (!k || set.has(k)) return;
+        set.add(k);
+        out.push(k);
+      });
+      return out;
+    }
+
+    function findPeriodOrder(rows, periodCol) {
+      return uniqueInOrder(rows.map(r => r[periodCol]));
+    }
+
+    function findDimensionOrder(rows, dimCol) {
+      return uniqueInOrder(
+        rows
+          .map(r => String(r[dimCol] || '').trim())
+          .filter(v => v && !/总计/.test(v) && !isIgnoredDimension(v))
+      );
+    }
+
+    function getValidRows(rows, dimCol) {
+      return rows.filter((r) => {
+        const d = String(r[dimCol] || '').trim();
+        return d && !/总计/.test(d) && !isIgnoredDimension(d);
+      });
+    }
+
+    function getScopeOptions() {
+      const periodCol = els.periodColumn.value;
+      const dimCol = els.dimensionColumn.value;
+      return {
+        periods: periodCol ? findPeriodOrder(state.rows, periodCol) : [],
+        dims: dimCol ? findDimensionOrder(state.rows, dimCol) : []
+      };
+    }
+
+    function updateScopeSelector() {
+      const mode = els.analysisMode.value;
+      const { periods, dims } = getScopeOptions();
+      els.scopeField.style.display = 'none';
+      els.scopeValue.innerHTML = '';
+
+      if (mode === 'period_one_split_dim') {
+        els.scopeField.style.display = 'block';
+        els.scopeLabel.textContent = '选择统计周期';
+        fillSelect(els.scopeValue, periods);
+      } else if (mode === 'dim_one_split_period') {
+        els.scopeField.style.display = 'block';
+        els.scopeLabel.textContent = '选择生命周期';
+        fillSelect(els.scopeValue, dims);
+      }
+    }
+
+    function aggregateByMode(mode, periodCol, dimCol, metricCol) {
+      const rows = state.rows;
+      const periods = findPeriodOrder(rows, periodCol);
+      const dims = findDimensionOrder(rows, dimCol);
+      const validRows = getValidRows(rows, dimCol);
+      const scope = String(els.scopeValue.value || '').trim();
+
+      let categories = [];
+      let values = [];
+      let axisType = 'category';
+      let modeName = '';
+
+      if (mode === 'period_all') {
+        modeName = '各统计周期（不区分生命周期）';
+        categories = periods;
+        values = periods.map((p) => {
+          const list = rows.filter(r => String(r[periodCol]).trim() === p);
+          const totalRow = list.find(r => /总计/.test(String(r[dimCol] || '').trim()));
+          if (totalRow) {
+            const tv = parseMetric(totalRow[metricCol]);
+            if (Number.isFinite(tv)) return tv;
+          }
+          let sum = 0;
+          let cnt = 0;
+          list.forEach((r) => {
+            const d = String(r[dimCol] || '').trim();
+            if (!d || /总计/.test(d) || isIgnoredDimension(d)) return;
+            const v = parseMetric(r[metricCol]);
+            if (Number.isFinite(v)) { sum += v; cnt++; }
+          });
+          return cnt ? sum : null;
+        });
+      } else if (mode === 'period_one_split_dim') {
+        modeName = `周期 ${scope} 内各生命周期`;
+        categories = dims;
+        values = dims.map((d) => {
+          const row = validRows.find(r => String(r[periodCol]).trim() === scope && String(r[dimCol]).trim() === d);
+          return row ? parseMetric(row[metricCol]) : null;
+        });
+      } else if (mode === 'dim_all') {
+        modeName = '各生命周期（不区分统计周期）';
+        categories = dims;
+        values = dims.map((d) => {
+          let sum = 0;
+          let cnt = 0;
+          validRows.forEach((r) => {
+            if (String(r[dimCol]).trim() !== d) return;
+            const v = parseMetric(r[metricCol]);
+            if (Number.isFinite(v)) { sum += v; cnt++; }
+          });
+          return cnt ? sum : null;
+        });
+      } else if (mode === 'dim_one_split_period') {
+        modeName = `生命周期 ${scope} 的各统计周期`;
+        categories = periods;
+        values = periods.map((p) => {
+          const row = validRows.find(r => String(r[periodCol]).trim() === p && String(r[dimCol]).trim() === scope);
+          return row ? parseMetric(row[metricCol]) : null;
+        });
+      }
+
+      const points = categories.map((c, i) => ({ x: c, value: Number.isFinite(values[i]) ? values[i] : null }));
+      axisType = (mode === 'period_all' || mode === 'dim_one_split_period') ? 'period' : 'dimension';
+      return { modeName, axisType, points };
+    }
+
+    function ensureChart(domId, key) {
+      if (!state.charts[key]) state.charts[key] = echarts.init(document.getElementById(domId));
+      return state.charts[key];
+    }
+
+    function renderTrendMulti(metricResults, visibleSet) {
+      const chart = ensureChart('trendChart', 'trend');
+      const shown = metricResults.filter(r => visibleSet.has(r.metricCol));
+      const xAxis = shown[0] ? shown[0].points.map(x => x.x) : [];
+      const useLine = shown[0] ? shown[0].axisType === 'period' : true;
+      const hasRate = shown.some(r => r.isRateMetric);
+      const hasValue = shown.some(r => !r.isRateMetric);
+      const leftAxisFormat = (v) => {
+        const n = Number(v);
+        if (!Number.isFinite(n)) return '-';
+        const abs = Math.abs(n);
+        if (abs >= 100000000) return `${(n / 100000000).toFixed(1)}亿`;
+        if (abs >= 10000) return `${(n / 10000).toFixed(1)}万`;
+        return Number(n).toLocaleString('zh-CN', { maximumFractionDigits: 0 });
+      };
+      chart.setOption({
+        tooltip: {
+          trigger: 'axis',
+          formatter: (params) => {
+            const lines = [`${params[0] ? params[0].axisValue : ''}`];
+            params.forEach((p) => {
+              if (p.data === null || p.data === undefined || Number.isNaN(Number(p.data))) return;
+              const suffix = p.seriesName.includes('率') || p.seriesName.includes('占比') ? '%' : '';
+              lines.push(`${p.marker}${p.seriesName}: ${Number(p.data).toLocaleString('zh-CN', { maximumFractionDigits: 2 })}${suffix}`);
+            });
+            return lines.join('<br/>');
+          }
+        },
+          grid: { left: 46, right: 56, top: 28, bottom: 52 },
+          legend: { top: 2 },
+          xAxis: { type: 'category', data: xAxis, axisLabel: { rotate: 26 } },
+          yAxis: [
+            {
+              type: 'value',
+              position: 'left',
+              name: '数值',
+              axisLabel: { formatter: leftAxisFormat },
+              splitLine: { lineStyle: { color: '#eef2f7' } },
+              splitNumber: 5,
+              show: hasValue
+            },
+            {
+              type: 'value',
+              position: 'right',
+              name: '百分比',
+              axisLabel: { formatter: '{value}%' },
+              splitLine: { show: false },
+              show: hasRate
+            }
+          ],
+          series: shown.map((r) => ({
+            name: r.metricCol,
+            type: useLine ? 'line' : 'bar',
+            data: r.points.map(x => Number.isFinite(x.value) ? Number(x.value.toFixed(2)) : null),
+            yAxisIndex: r.isRateMetric ? 1 : 0,
+            smooth: useLine,
+            symbolSize: 6,
+            lineStyle: { width: 2.5 },
+            barMaxWidth: 30
+        }))
+      }, { notMerge: true });
+    }
+
+    function renderMetricCompareBar(metricResults, visibleSet) {
+      const chart = ensureChart('pieChart', 'pie');
+      const shown = metricResults.filter(r => visibleSet.has(r.metricCol));
+      const main = shown[0];
+      const pieData = main
+        ? main.points.filter(p => Number.isFinite(p.value)).map(p => ({ name: p.x, value: Number(p.value.toFixed(2)) }))
+        : [];
+      chart.setOption({
+        tooltip: { trigger: 'item' },
+        legend: { top: 8 },
+        series: [{
+          type: 'pie',
+          radius: ['35%', '68%'],
+          center: ['50%', '58%'],
+          data: pieData.length ? pieData : [{ name: '无数据', value: 1 }],
+          label: { formatter: '{b}: {d}%' }
+        }]
+      }, { notMerge: true });
+    }
+
+    function renderMetrics(main) {
+      const vs = els.metricPanel.querySelectorAll('.metric .v');
+      const ks = els.metricPanel.querySelectorAll('.metric .k');
+      const vals = main.points.map(p => p.value).filter(v => Number.isFinite(v));
+      const latest = vals.length ? vals[vals.length - 1] : null;
+      const prev = vals.length >= 2 ? vals[vals.length - 2] : null;
+      const delta = rate(latest, prev);
+      const maxV = vals.length ? Math.max(...vals) : null;
+
+      ks[0].textContent = '主指标';
+      ks[1].textContent = '样本点数';
+      ks[2].textContent = '最新值';
+      ks[3].textContent = '较前一项';
+      vs[0].textContent = main.metricCol;
+      vs[1].textContent = String(main.points.length);
+      vs[2].textContent = formatVal(latest, main.isRateMetric);
+      vs[3].textContent = delta === null ? '无可比数据' : `${delta.toFixed(2)}%`;
+      vs[0].className = 'v';
+      vs[1].className = 'v neu';
+      vs[2].className = `v ${latest === maxV ? 'pos' : 'neu'}`;
+      vs[3].className = `v ${delta === null ? 'neu' : (delta >= 0 ? 'pos' : 'neg')}`;
+    }
+
+    function renderPreview(rows, cols, max = 80) {
+      const table = els.previewTable;
+      table.innerHTML = '';
+      if (!rows.length) return;
+
+      const thead = document.createElement('thead');
+      const hr = document.createElement('tr');
+      cols.forEach((c) => {
+        const th = document.createElement('th');
+        th.textContent = c;
+        hr.appendChild(th);
+      });
+      thead.appendChild(hr);
+      table.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
+      rows.slice(0, max).forEach((r) => {
+        const tr = document.createElement('tr');
+        cols.forEach((c) => {
+          const td = document.createElement('td');
+          td.textContent = r[c] ?? '';
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+    }
+
+    function buildReportByView(result) {
+      const validPoints = result.points.filter(p => Number.isFinite(p.value));
+      const sorted = validPoints.slice().sort((a, b) => b.value - a.value);
+      const top = sorted[0];
+      const bottom = sorted[sorted.length - 1];
+      const latest = validPoints[validPoints.length - 1];
+      const prev = validPoints.length >= 2 ? validPoints[validPoints.length - 2] : null;
+      const delta = (prev && latest) ? rate(latest.value, prev.value) : null;
+      return [
+        `【统计视角】${result.modeName}`,
+        `【指标】${result.metricCol}，样本点 ${validPoints.length}，汇总值 ${formatVal(result.total, result.isRateMetric)}。`,
+        `【当前表现】最新项 ${latest ? latest.x : '无'} = ${latest ? formatVal(latest.value, result.isRateMetric) : '-'}，较前一项 ${delta === null ? '无可比数据' : `${delta.toFixed(2)}%`}。`,
+        `【结构洞察】最高项：${top ? `${top.x}（${formatVal(top.value, result.isRateMetric)}）` : '无'}；最低项：${bottom ? `${bottom.x}（${formatVal(bottom.value, result.isRateMetric)}）` : '无'}。`,
+        '【建议】优先关注高贡献分组的稳定性，并针对低贡献分组做专项优化。'
+      ].join('\n');
+    }
+
+    function computeSingleMetric(metricCol, periodCol, dimCol, mode) {
+      const base = aggregateByMode(mode, periodCol, dimCol, metricCol);
+      const validPoints = base.points.filter(p => Number.isFinite(p.value));
+      if (!validPoints.length) return null;
+      const total = validPoints.reduce((s, p) => s + p.value, 0);
+      return {
+        metricCol,
+        isRateMetric: /(率|占比|转化)/.test(metricCol),
+        modeName: base.modeName,
+        axisType: base.axisType,
+        points: base.points,
+        total
+      };
+    }
+
+    function rerenderChartsFromState() {
+      if (!state.currentResults.length) return;
+      const visibleSet = getVisibleChartMetrics();
+      if (!visibleSet.size) {
+        Object.values(state.charts).forEach(c => c.clear());
+        setStatus('请至少勾选一个图表显示指标。', '#9a6700');
+        return;
+      }
+      const shown = state.currentResults.filter(r => visibleSet.has(r.metricCol));
+      if (!shown.length) {
+        Object.values(state.charts).forEach(c => c.clear());
+        setStatus('当前勾选指标无可展示数据。', '#9a6700');
+        return;
+      }
+
+      renderTrendMulti(state.currentResults, visibleSet);
+      renderMetricCompareBar(state.currentResults, visibleSet);
+
+      const main = shown[0];
+      renderMetrics(main);
+      setStatus(`图表更新：当前显示 ${shown.length} 个指标，主指标「${main.metricCol}」。`, '#0f9d58');
+    }
+
+    function compute() {
+      if (!state.rows.length) {
+        setStatus('请先上传文件。', '#d93025');
+        return;
+      }
+
+      const periodCol = els.periodColumn.value;
+      const dimCol = els.dimensionColumn.value;
+      const mode = els.analysisMode.value;
+      const metricCols = getSelectedMetricColumns();
+      if (!periodCol || !dimCol || !metricCols.length) {
+        setStatus('请确认已选择周期字段、分群字段和至少一个分析指标。', '#d93025');
+        return;
+      }
+      if ((mode === 'period_one_split_dim' || mode === 'dim_one_split_period') && !els.scopeValue.value) {
+        setStatus('请先选择统计条件值。', '#d93025');
+        return;
+      }
+
+      const metricResults = metricCols
+        .map(metricCol => computeSingleMetric(metricCol, periodCol, dimCol, mode))
+        .filter(Boolean);
+
+      if (!metricResults.length) {
+        setStatus('所选指标都没有可计算数值。', '#d93025');
+        return;
+      }
+
+      state.currentResults = metricResults;
+      renderChartMetricToggles(metricResults);
+      const visibleSet = getVisibleChartMetrics();
+      const shown = metricResults.filter(r => visibleSet.has(r.metricCol));
+      const main = shown[0] || metricResults[0];
+
+      renderMetrics(main);
+      renderTrendMulti(metricResults, visibleSet);
+      renderMetricCompareBar(metricResults, visibleSet);
+
+      const previewCols = [periodCol, dimCol, ...metricCols].filter((v, i, a) => v && a.indexOf(v) === i);
+      renderPreview(state.rows, previewCols);
+
+      els.reportText.value = metricResults.map(r => buildReportByView(r)).join('\n\n');
+
+      state.lastResult = { metricCols, points: main.points.length, mode };
+      setStatus(`计算完成：${main.modeName}，共分析 ${metricResults.length} 个指标。`, '#0f9d58');
+    }
+
+    function loadFile(file) {
+      if (!file) return;
+      if (typeof XLSX === 'undefined') {
+        setStatus('xlsx.js 未加载，无法解析文件。', '#d93025');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, { type: 'array' });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+          if (!rows.length) {
+            setStatus('文件为空或表头不规范。', '#d93025');
+            return;
+          }
+
+          state.rows = rows;
+          state.headers = Object.keys(rows[0]);
+
+          const periodCandidates = getPeriodCandidates(state.headers);
+          const dimensionCandidates = getDimensionCandidates(state.headers);
+          fillSelect(els.periodColumn, periodCandidates);
+          fillSelect(els.dimensionColumn, dimensionCandidates);
+          refreshMetricOptions();
+          updateScopeSelector();
+
+          renderPreview(rows, state.headers);
+          if (!periodCandidates.length || !dimensionCandidates.length) {
+            setStatus('文件加载成功，但未完整识别到“统计周期/生命周期”字段，请检查表头命名。', '#9a6700');
+          } else {
+            setStatus(`文件加载成功：${file.name}，共 ${rows.length} 行。`, '#0f9d58');
+          }
+        } catch (err) {
+          console.error(err);
+          setStatus('解析失败，请检查文件格式。', '#d93025');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function resetAll() {
+      state.rows = [];
+      state.headers = [];
+      state.lastResult = null;
+      state.currentResults = [];
+      els.fileInput.value = '';
+      els.periodColumn.innerHTML = '';
+      els.dimensionColumn.innerHTML = '';
+      els.scopeValue.innerHTML = '';
+      els.scopeField.style.display = 'none';
+      els.metricCheckboxList.innerHTML = '';
+      els.chartMetricToggles.innerHTML = '';
+      els.previewTable.innerHTML = '';
+      els.reportText.value = '';
+      const m = els.metricPanel.querySelectorAll('.metric .v');
+      m.forEach((x) => { x.textContent = '-'; x.className = 'v'; });
+      Object.values(state.charts).forEach(c => c.clear());
+      setStatus('已重置。');
+    }
+
+    async function copyReport() {
+      const text = els.reportText.value.trim();
+      if (!text) {
+        setStatus('暂无可复制文案。', '#d93025');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        setStatus('文案已复制。', '#0f9d58');
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        setStatus('文案已复制（兼容模式）。', '#0f9d58');
+      }
+    }
+
+    function downloadChart(key) {
+      const chart = state.charts[key];
+      if (!chart) {
+        setStatus('图表尚未生成。', '#d93025');
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = chart.getDataURL({ pixelRatio: 2, backgroundColor: '#fff' });
+      a.download = `${key}-${new Date().toISOString().slice(0, 10)}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setStatus(`已下载 ${key} 图表。`, '#0f9d58');
+    }
+
+    function bind() {
+      els.fileInput.addEventListener('change', (e) => loadFile(e.target.files[0]));
+      els.periodColumn.addEventListener('change', () => {
+        refreshMetricOptions();
+        updateScopeSelector();
+      });
+      els.dimensionColumn.addEventListener('change', () => {
+        refreshMetricOptions();
+        updateScopeSelector();
+      });
+      els.analysisMode.addEventListener('change', updateScopeSelector);
+      els.selectAllMetricsBtn.addEventListener('click', () => setAllMetricCheckboxes(true));
+      els.clearMetricsBtn.addEventListener('click', () => setAllMetricCheckboxes(false));
+      els.chartMetricToggles.addEventListener('change', () => {
+        if (!getVisibleChartMetrics().size) {
+          const first = els.chartMetricToggles.querySelector('input[type="checkbox"]');
+          if (first) first.checked = true;
+        }
+        rerenderChartsFromState();
+      });
+      els.calcBtn.addEventListener('click', compute);
+      els.resetBtn.addEventListener('click', resetAll);
+      els.copyBtn.addEventListener('click', copyReport);
+
+      document.querySelectorAll('[data-chart]').forEach((btn) => {
+        btn.addEventListener('click', () => downloadChart(btn.getAttribute('data-chart')));
+      });
+
+      window.addEventListener('resize', () => {
+        Object.values(state.charts).forEach(c => c.resize());
+      });
+    }
+
+    bind();
+    setStatus('等待上传周报明细表。');
+
+    if (typeof echarts === 'undefined' || typeof XLSX === 'undefined') {
+      setStatus('检测到依赖库未加载。严格离线请改为本地脚本引用。', '#9a6700');
+    }
+  </script>
+</body>
+</html>
